@@ -1,4 +1,5 @@
 import express from 'express'
+import cors from "cors";
 import "dotenv/config";
 import { pool } from './db.js';
 import { errorHandler } from './errors.js';
@@ -6,6 +7,7 @@ import { ordersRouter } from './routes/orders.js';
 
 export const app = express()
 
+app.use(cors({ origin: process.env.FRONTEND_URL }));
 app.use(express.json())
 
 app.get("/api/health", (_req, res)=>{
