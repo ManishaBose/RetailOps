@@ -60,9 +60,13 @@ export async function createOrder(input: CreateOrderInput) {
   // Merge duplicate products, then sort so concurrent orders lock rows
   // in the same sequence (prevents deadlocks).
   const quantities = new Map<string, number>();
+  //merge duplicate products
   for (const { productId, quantity } of input.items) {
     quantities.set(productId, (quantities.get(productId) ?? 0) + quantity);
-  }
+  } 
+  //sort by productId, same order everywhere, so no deadlock
+  //e.g when 2 customers both buy a keyboard and a mouse, but add them to the cart in a different order, deadlock can occur
+  //sol: sort by product id. so the order stays the same.
   const items = [...quantities.entries()]
     .map(([productId, quantity]) => ({ productId, quantity }))
     .sort((a, b) => (a.productId < b.productId ? -1 : a.productId > b.productId ? 1 : 0));
@@ -71,6 +75,7 @@ export async function createOrder(input: CreateOrderInput) {
     throw new AppError(400, "Quantity per product cannot exceed 1000");
   }
 
+  //a transaction lives on one connection
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
@@ -83,6 +88,7 @@ export async function createOrder(input: CreateOrderInput) {
     }[] = [];
 
     for (const { productId, quantity } of items) {
+      // checks stock, reduces it and reads the price
       const updated = await client.query<{ price_in_paise: number }>(
         `UPDATE products
          SET stock = stock - $1, updated_at = now()
@@ -91,6 +97,7 @@ export async function createOrder(input: CreateOrderInput) {
         [quantity, productId],
       );
       const row = updated.rows[0];
+      // If no row, then, SELECT.	Tells 404 (missing) from 409 (not enough)
       if (!row) {
         const exists = await client.query("SELECT 1 FROM products WHERE id = $1", [productId]);
         if (exists.rowCount === 0) {
@@ -108,6 +115,7 @@ export async function createOrder(input: CreateOrderInput) {
 
     const totalInPaise = lines.reduce((sum, l) => sum + l.lineTotalInPaise, 0);
 
+    //Insert order, then items
     const orderResult = await client.query<{ id: number; status: string; createdAt: Date }>(
       `INSERT INTO orders (total_in_paise) VALUES ($1)
        RETURNING id, status, created_at AS "createdAt"`,
@@ -127,9 +135,9 @@ export async function createOrder(input: CreateOrderInput) {
     await client.query("COMMIT");
     return { ...order, totalInPaise, items: lines };
   } catch (err) {
-    await client.query("ROLLBACK");
+    await client.query("ROLLBACK"); //Keep everything else, nothing
     throw err;
   } finally {
-    client.release();
+    client.release(); //Without it the pool runs out of connections, 10 by default
   }
 }
