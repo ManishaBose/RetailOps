@@ -8,7 +8,6 @@ CREATE TABLE IF NOT EXISTS products (
   updated_at     TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
--- Named "orders" because ORDER is a reserved word.
 CREATE TABLE IF NOT EXISTS orders (
   id             INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   status         TEXT NOT NULL DEFAULT 'confirmed',

@@ -1,6 +1,8 @@
 import express from 'express'
 import "dotenv/config";
 import { pool } from './db.js';
+import { errorHandler } from './errors.js';
+import { ordersRouter } from './routes/orders.js';
 
 export const app = express()
 
@@ -20,4 +22,8 @@ app.get("/api/products", async (req, res) =>{
     )
     res.json(rows)
 })
+
+app.use("/api/orders", ordersRouter)
+
+app.use(errorHandler)
 

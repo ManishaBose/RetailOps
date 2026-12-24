@@ -1,0 +1,81 @@
+import { pool } from "../db.js";
+import { AppError } from "../errors.js";
+import type { CreateOrderInput } from "../schemas/order.js";
+
+export async function createOrder(input: CreateOrderInput) {
+  // Merge duplicate products, then sort so concurrent orders lock rows
+  // in the same sequence (prevents deadlocks).
+  const quantities = new Map<string, number>();
+  for (const { productId, quantity } of input.items) {
+    quantities.set(productId, (quantities.get(productId) ?? 0) + quantity);
+  }
+  const items = [...quantities.entries()]
+    .map(([productId, quantity]) => ({ productId, quantity }))
+    .sort((a, b) => (a.productId < b.productId ? -1 : a.productId > b.productId ? 1 : 0));
+
+  if (items.some((i) => i.quantity > 1000)) {
+    throw new AppError(400, "Quantity per product cannot exceed 1000");
+  }
+
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+
+    const lines: {
+      productId: string;
+      quantity: number;
+      unitPriceInPaise: number;
+      lineTotalInPaise: number;
+    }[] = [];
+
+    for (const { productId, quantity } of items) {
+      const updated = await client.query<{ price_in_paise: number }>(
+        `UPDATE products
+         SET stock = stock - $1, updated_at = now()
+         WHERE id = $2 AND stock >= $1
+         RETURNING price_in_paise`,
+        [quantity, productId],
+      );
+      const row = updated.rows[0];
+      if (!row) {
+        const exists = await client.query("SELECT 1 FROM products WHERE id = $1", [productId]);
+        if (exists.rowCount === 0) {
+          throw new AppError(404, `Product ${productId} not found`);
+        }
+        throw new AppError(409, `Not enough stock for ${productId}`);
+      }
+      lines.push({
+        productId,
+        quantity,
+        unitPriceInPaise: row.price_in_paise,
+        lineTotalInPaise: row.price_in_paise * quantity,
+      });
+    }
+
+    const totalInPaise = lines.reduce((sum, l) => sum + l.lineTotalInPaise, 0);
+
+    const orderResult = await client.query<{ id: number; status: string; createdAt: Date }>(
+      `INSERT INTO orders (total_in_paise) VALUES ($1)
+       RETURNING id, status, created_at AS "createdAt"`,
+      [totalInPaise],
+    );
+    const order = orderResult.rows[0]!;
+
+    for (const l of lines) {
+      await client.query(
+        `INSERT INTO order_items
+           (order_id, product_id, quantity, unit_price_in_paise, line_total_in_paise)
+         VALUES ($1, $2, $3, $4, $5)`,
+        [order.id, l.productId, l.quantity, l.unitPriceInPaise, l.lineTotalInPaise],
+      );
+    }
+
+    await client.query("COMMIT");
+    return { ...order, totalInPaise, items: lines };
+  } catch (err) {
+    await client.query("ROLLBACK");
+    throw err;
+  } finally {
+    client.release();
+  }
+}
