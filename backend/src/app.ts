@@ -27,3 +27,4 @@ app.use("/api/orders", ordersRouter)
 
 app.use(errorHandler)
 
+export default app;
