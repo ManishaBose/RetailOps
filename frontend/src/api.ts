@@ -42,6 +42,6 @@ export function createOrder(items: CartItem[]): Promise<Order> {
   return request<Order>("/api/orders", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ items }),
+    body: JSON.stringify({ items }), //product_id and quantity
   });
 }

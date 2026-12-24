@@ -25,17 +25,23 @@ function App() {
       setCart((prev) =>
         prev.flatMap((i) => {
           const p = fresh.find((x) => x.id === i.productId);
-          return p && p.stock > 0 ? [{ ...i, quantity: Math.min(i.quantity, p.stock) }] : [];
+          return p && p.stock > 0
+            ? [{ ...i, quantity: Math.min(i.quantity, p.stock) }]
+            : [];
         }),
       );
     } catch (err) {
-      setLoadError(err instanceof Error ? err.message : "Failed to load products");
+      setLoadError(
+        err instanceof Error ? err.message : "Failed to load products",
+      );
     }
   }, []);
 
   useEffect(() => {
     getProducts().then(setProducts, (err: unknown) =>
-      setLoadError(err instanceof Error ? err.message : "Failed to load products"),
+      setLoadError(
+        err instanceof Error ? err.message : "Failed to load products",
+      ),
     );
   }, []);
 
@@ -74,7 +80,8 @@ function App() {
         text: `Order #${order.id} placed. Total ${formatPaise(order.totalInPaise)}.`,
       });
     } catch (err) {
-      const text = err instanceof ApiError ? err.message : "Could not place order";
+      const text =
+        err instanceof ApiError ? err.message : "Could not place order";
       setMessage({ kind: "error", text });
     } finally {
       // Refresh stock after success and failure, so the UI never shows stale numbers
@@ -105,14 +112,23 @@ function App() {
         {products === null && !loadError ? (
           <p className="text-sm text-gray-500">Loading products…</p>
         ) : loadError ? (
-          <div role="alert" className="rounded border border-red-300 bg-red-50 p-3 text-sm text-red-800">
+          <div
+            role="alert"
+            className="rounded border border-red-300 bg-red-50 p-3 text-sm text-red-800"
+          >
             {loadError}{" "}
             <button onClick={() => void loadProducts()} className="underline">
               Retry
             </button>
           </div>
-        ) : products && (
-          <ProductList products={products} inCart={inCart} onAdd={addToCart} />
+        ) : (
+          products && (
+            <ProductList
+              products={products}
+              inCart={inCart}
+              onAdd={addToCart}
+            />
+          )
         )}
       </section>
 
