@@ -2,7 +2,14 @@
 
 A full-stack app for managing retail inventory and processing orders without overselling.
 
-> **Status:** In development. See [Progress](#progress) for what works today.
+## Live demo
+
+| Part     | URL                                                                             |
+| -------- | ------------------------------------------------------------------------------- |
+| Frontend | [retail-ops-three.vercel.app](https://retail-ops-three.vercel.app)              |
+| API      | [retailops-api-ten.vercel.app](https://retailops-api-ten.vercel.app/api/health) |
+
+Both are deployed on Vercel. In production, the API's `FRONTEND_URL` is set to the frontend URL (for CORS), and the frontend's `VITE_API_URL` is set to the API URL.
 
 ## The problem
 
@@ -164,17 +171,6 @@ Automated tests are planned. For now, check these scenarios by hand:
 - An order larger than the stock returns 409.
 - Two simultaneous orders for the last item give exactly one 201 and one 409.
 - If one item in an order fails, no stock changes and no order is saved.
-
-## Progress
-
-- [ ] Project setup
-- [ ] Database schema and seed data
-- [ ] Health and product endpoints
-- [ ] Transactional order creation
-- [ ] Order history endpoints
-- [ ] Frontend: catalogue, cart and orders
-- [ ] Manual concurrency and rollback checks
-- [ ] Deployment
 
 ## Planned features
 
