@@ -8,8 +8,9 @@ A full-stack app for managing retail inventory and processing orders without ove
 | -------- | ------------------------------------------------------------------------------- |
 | Frontend | [retail-ops-three.vercel.app](https://retail-ops-three.vercel.app)              |
 | API      | [retailops-api-ten.vercel.app](https://retailops-api-ten.vercel.app/api/health) |
+| Database | [Neon console (products table)](https://console.neon.tech/app/projects/wandering-water-76024865/branches/br-bold-block-bi0owq0l/tables?database=neondb&schema=public&tab=data&table=products) |
 
-Both are deployed on Vercel. In production, the API's `FRONTEND_URL` is set to the frontend URL (for CORS), and the frontend's `VITE_API_URL` is set to the API URL.
+Both apps are deployed on Vercel, and the database is PostgreSQL on Neon. The Neon console link only works for members of the Neon project. In production, the API's `FRONTEND_URL` is set to the frontend URL (for CORS), and the frontend's `VITE_API_URL` is set to the API URL.
 
 ## The problem
 
