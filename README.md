@@ -129,7 +129,7 @@ Create `backend/.env`:
 
 ```
 DATABASE_URL=your-neon-connection-string
-PORT=4000
+PORT=3000
 FRONTEND_URL=http://localhost:5173
 ```
 
@@ -147,7 +147,7 @@ npm install
 Create `frontend/.env`:
 
 ```
-VITE_API_URL=http://localhost:4000
+VITE_API_URL=http://localhost:3000
 ```
 
 ```bash
