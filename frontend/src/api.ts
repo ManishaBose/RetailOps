@@ -1,4 +1,4 @@
-import type { CartItem, Order, Product } from "./types";
+import type { CartItem, Order, OrderDetail, OrderSummary, Product } from "./types";
 
 const BASE_URL = import.meta.env.VITE_API_URL ?? "";
 
@@ -28,6 +28,14 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
 export function getProducts(): Promise<Product[]> {
   return request<Product[]>("/api/products");
+}
+
+export function getOrders(): Promise<OrderSummary[]> {
+  return request<OrderSummary[]>("/api/orders");
+}
+
+export function getOrder(id: number): Promise<OrderDetail> {
+  return request<OrderDetail>(`/api/orders/${id}`);
 }
 
 export function createOrder(items: CartItem[]): Promise<Order> {

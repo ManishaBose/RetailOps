@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { ApiError, createOrder, getProducts } from "./api";
 import Cart from "./components/Cart";
+import OrderHistory from "./components/OrderHistory";
 import ProductList from "./components/ProductList";
 import type { CartItem, Product } from "./types";
 import { formatPaise } from "./types";
@@ -13,6 +14,7 @@ function App() {
   const [cart, setCart] = useState<CartItem[]>([]);
   const [placing, setPlacing] = useState(false);
   const [message, setMessage] = useState<Message | null>(null);
+  const [ordersVersion, setOrdersVersion] = useState(0);
 
   const loadProducts = useCallback(async () => {
     try {
@@ -66,6 +68,7 @@ function App() {
     try {
       const order = await createOrder(cart);
       setCart([]);
+      setOrdersVersion((v) => v + 1);
       setMessage({
         kind: "success",
         text: `Order #${order.id} placed. Total ${formatPaise(order.totalInPaise)}.`,
@@ -122,6 +125,11 @@ function App() {
           onChangeQuantity={changeQuantity}
           onPlaceOrder={() => void placeOrder()}
         />
+      </section>
+
+      <section className="space-y-2">
+        <h2 className="text-lg font-semibold">Order history</h2>
+        <OrderHistory refreshKey={ordersVersion} />
       </section>
     </main>
   );

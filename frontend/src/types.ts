@@ -26,6 +26,18 @@ export interface Order {
   items: OrderLine[];
 }
 
+export interface OrderSummary {
+  id: number;
+  status: string;
+  totalInPaise: number;
+  createdAt: string;
+  itemCount: number;
+}
+
+export interface OrderDetail extends Omit<Order, "items"> {
+  items: (OrderLine & { productName: string })[];
+}
+
 export function formatPaise(paise: number): string {
   return new Intl.NumberFormat("en-IN", {
     style: "currency",

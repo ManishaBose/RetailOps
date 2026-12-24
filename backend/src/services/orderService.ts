@@ -2,6 +2,60 @@ import { pool } from "../db.js";
 import { AppError } from "../errors.js";
 import type { CreateOrderInput } from "../schemas/order.js";
 
+export async function listOrders() {
+  const { rows } = await pool.query<{
+    id: number;
+    status: string;
+    totalInPaise: number;
+    createdAt: Date;
+    itemCount: number;
+  }>(
+    `SELECT o.id, o.status,
+            o.total_in_paise AS "totalInPaise",
+            o.created_at AS "createdAt",
+            COALESCE(SUM(oi.quantity), 0)::int AS "itemCount"
+     FROM orders o
+     LEFT JOIN order_items oi ON oi.order_id = o.id
+     GROUP BY o.id
+     ORDER BY o.created_at DESC, o.id DESC`,
+  );
+  return rows;
+}
+
+export async function getOrder(id: number) {
+  const orderResult = await pool.query<{
+    id: number;
+    status: string;
+    totalInPaise: number;
+    createdAt: Date;
+  }>(
+    `SELECT id, status,
+            total_in_paise AS "totalInPaise",
+            created_at AS "createdAt"
+     FROM orders
+     WHERE id = $1`,
+    [id],
+  );
+  const order = orderResult.rows[0];
+  if (!order) {
+    throw new AppError(404, `Order ${id} not found`);
+  }
+
+  const itemsResult = await pool.query(
+    `SELECT oi.product_id AS "productId",
+            p.name AS "productName",
+            oi.quantity,
+            oi.unit_price_in_paise AS "unitPriceInPaise",
+            oi.line_total_in_paise AS "lineTotalInPaise"
+     FROM order_items oi
+     JOIN products p ON p.id = oi.product_id
+     WHERE oi.order_id = $1
+     ORDER BY oi.id`,
+    [id],
+  );
+  return { ...order, items: itemsResult.rows };
+}
+
 export async function createOrder(input: CreateOrderInput) {
   // Merge duplicate products, then sort so concurrent orders lock rows
   // in the same sequence (prevents deadlocks).
